@@ -19,6 +19,31 @@ Only add Zombieland-specific bridge code when a required assertion cannot be exp
 
 Keep custom contracts at scenario scale. A contract is worth keeping when it is reusable evidence for a named scenario row or cluster; a one-off hunch probe should be removed or folded into a generic helper after use. Escalate from narrow contracts into saved scenario fixtures that prove the behavior survives alongside adjacent systems and through save-load. Before adding another bridge contract, run `scripts/coverage-inventory.sh --bridge-tools` and check whether an existing generic primitive, scenario fixture, or retained evidence helper already covers the setup/read/wait shape.
 
+## Emerging zombie silhouettes (RimWorld 1.7)
+
+Emerging zombies bypass `PawnRenderer.RenderPawnAt`. Their custom renderer must
+initialize native silhouette data before `DynamicDrawManager.DrawSilhouettes`
+reads it. Keep ordinary zombie silhouettes and the emergence animation working.
+
+Use an isolated map with HighlightAll and Silhouettes enabled. At camera root
+size 55, spawn a normal zombie with `appearDirectly:false` and an ordinary
+standing control. Save while the first zombie is emerging. Check near/far zoom,
+reload that save, and run Normal playback until the first zombie is wandering.
+Use the existing ticking test mode during playback to suppress initial-grace
+cleanup, then restore its captured settings. Require no rendering errors.
+
+Native RimWorld 1.7.5021 rev1365 reproduced the released 6.0.1 error in
+`DrawSilhouettes` at offset `+0x62`. Initializing the silhouette graphic and
+position in `Zombie.Render` removed that error. The candidate passed 1,200
+stepped ticks, save/reload, and 20 seconds of controlled Normal playback.
+Both original zombies reached Wandering. Additional naturally spawned emerging
+zombies also rendered without errors. Settings restoration passed.
+The byte-identical candidate passed the same checks on 1.7.5028 rev893, on the
+5021 save and on a fresh map. Loading the 5021 save there logs think-node key
+warnings once. A save made on 5028 reloads without them.
+Receipts, candidate hashes and captures are in ignored
+`artifacts/silhouette-regression/`.
+
 ## Scenario Template
 
 Each scenario should record:

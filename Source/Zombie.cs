@@ -878,6 +878,8 @@ namespace ZombieLand
 		public void Render(PawnRenderer renderer, Vector3 drawLoc)
 		{
 			drawLoc.x = (int)(drawLoc.x) + 0.5f;
+			// Emergence bypasses RenderPawnAt, including its native silhouette setup.
+			renderer.SetSilhouetteData(ageTracker.CurLifeStage.silhouetteGraphicData.Graphic, drawLoc);
 
 			var progress = rubbleCounter / (float)Constants.RUBBLE_AMOUNT;
 			if (progress >= Constants.RUBBLE_EMERGE_DELAY)
