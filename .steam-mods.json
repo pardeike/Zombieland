@@ -1,0 +1,48 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pardeike/steam-mods/main/schemas/mod-project.schema.json",
+  "schemaVersion": 1,
+  "mod": {
+    "name": "Zombieland",
+    "fileName": "ZombieLand",
+    "packageId": "brrainz.zombieland",
+    "version": "6.0.2.0",
+    "rimworldVersion": "1.7",
+    "requiredDlc": []
+  },
+  "dependencies": {
+    "Krafs.Rimworld.Ref": "1.7.5021-unstable",
+    "Lib.Harmony.Ref": "3.0.0-rc.8",
+    "RimBridgeServer.Sdk": "2.0.0",
+    "Brrainz.RimWorld.CrossPromotion": "1.1.2",
+    "Newtonsoft.Json": "13.0.4",
+    "Newtonsoft.Json.Bson": "1.0.3",
+    "RimWorld.MultiplayerAPI": "0.6.0",
+    "TaskPubliciser": "1.0.3"
+  },
+  "deployment": {
+    "pairedBridgeTools": true,
+    "gabsGame": "rimworld",
+    "gabsProfile": "",
+    "order": [
+      "brrainz.harmony_steam",
+      "brrainz.rimbridgeserver",
+      "ludeon.rimworld",
+      "brrainz.zombieland"
+    ]
+  },
+  "packaging": {
+    "archiveRoot": "flat"
+  },
+  "artwork": {
+    "preview": {
+      "path": "About/Preview.png",
+      "width": 640,
+      "height": 358
+    },
+    "icon": {
+      "path": "About/ModIcon.png",
+      "width": 64,
+      "height": 64
+    }
+  }
+}

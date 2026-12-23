@@ -17,6 +17,7 @@ Project workflow:
 - Run `env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh` for the local Release build and all checks. It never deploys. It also formats the code.
 - Set `RIMWORLD_MOD_DIR` to the RimWorld 1.7 `Mods` directory to also deploy and create the ZIP. A running game stops the deployment.
 - The command prints `ok`, or the failed step and the log path.
+- `.steam-mods.json` repeats the mod version, the package versions and the image sizes for `modctl validate` in steam-mods. Update it when they change.
 - Add `--legacy-root=PATH` with the published 1.4 and 1.6 payload to a local build to write and verify `artifacts/ZombieLand.zip` and to test the installer. A deployment always needs it.
 - For macOS 1.7, use the outer `<RimWorld install>/Mods`, not `RimWorldMac.app/Mods`. The guard refuses the wrong path.
 - Keep `scripts/rimworld_deploy_guard.py` as rendered from the steam-mods template. `scripts/install-package.py` owns the installation rules.
