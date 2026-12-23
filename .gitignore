@@ -177,7 +177,6 @@ BundleArtifacts/
 !*.[Cc]ache/
 
 # Others
-.DS_Store
 ClientBin/
 [Ss]tyle[Cc]op.*
 ~$*
@@ -242,7 +241,19 @@ ModelManifest.xml
 # FAKE - F# Make
 .fake/
 
-# Generated Unity state for the asset-bundle project
+# macOS
+.DS_Store
+._*
+
+# Python
+__pycache__/
+
+# Local build and tool output
+.build/
+.runs/
+dist/
+
+# Only this repository
 Originals/Effects/Library/
 Originals/Effects/Logs/
 Originals/Effects/Temp/
@@ -251,6 +262,3 @@ Originals/Effects/Assets/AssetBundles/
 Originals/Effects/Assets/_Zombieland/
 Originals/Effects/ProjectSettings/MemorySettings.asset
 Originals/Effects/ProjectSettings/VersionControlSettings.asset
-
-# Python bytecode
-__pycache__/
