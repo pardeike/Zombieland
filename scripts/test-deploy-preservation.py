@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Exercise the normal deployment guard against disposable Mods folders.
+"""Exercise the installer against disposable Mods folders.
 
 Run after a local Release build. Pass the published legacy root, for example the
 Workshop 928376710 folder. The run rebuilds artifacts/package and the ZIP."""
 
 from pathlib import Path
 import hashlib
-import json
 import os
 import shutil
 import subprocess
@@ -17,15 +16,18 @@ import zipfile
 
 root = Path(__file__).resolve().parent.parent
 baseline = Path(sys.argv[1]).resolve(strict=True)
-log = root / "artifacts/logs/deploy-preservation.log"
+log = root / ".builds/deploy-preservation.log"
 
 
 def snapshot(folder):
     result = {}
     for path in sorted(folder.rglob("*")):
+        # Finder writes this file at any time and also changes the folder times.
+        if path.name == ".DS_Store":
+            continue
         stat = path.stat()
         result[str(path.relative_to(folder))] = (
-            stat.st_ino, stat.st_mtime_ns,
+            stat.st_ino, stat.st_mtime_ns if path.is_file() else None,
             hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None,
         )
     return result
@@ -38,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix="deploy-preservation-", dir=root / "arti
     shutil.copytree(baseline, installed)
     note = installed / "local-notes.txt"
     note.write_text("Unrelated installed state must survive.\n")
-    (installed / "1.7").mkdir()
+    (installed / "1.7").mkdir(exist_ok=True)
     stale = installed / "1.7/stale-file.txt"
     stale.write_text("A stale 1.7 file must disappear.\n")
     before = {version: snapshot(installed / version) for version in ("1.4", "1.6")}
@@ -48,9 +50,11 @@ with tempfile.TemporaryDirectory(prefix="deploy-preservation-", dir=root / "arti
     (installed / "README.md").write_bytes((installed / "README.md").read_bytes() + b"older shared text")
     (installed / "About/ModIcon.png").unlink()
     notes_before = {path: (path.stat().st_ino, path.stat().st_mtime_ns, path.read_bytes()) for path in (note,)}
-    environment = {**os.environ, "ZOMBIELAND_LEGACY_MOD_ROOT": str(baseline), "RIMWORLD_MOD_DIR": str(mods)}
-    command = [str(root / "scripts/rimworld-deploy-guard.sh"), "deploy", str(mods),
-               str(root / "Source/ZombieLand.csproj"), "Release", "AnyCPU", "ZombieLand", "true"]
+    environment = {**os.environ, "ZOMBIELAND_LEGACY_MOD_ROOT": str(baseline)}
+    # The deploy guard calls this target. A running game elsewhere must not stop a test in a disposable folder.
+    command = ["dotnet", "msbuild", str(root / "Source/ZombieLand.csproj"), "-nologo", "-verbosity:quiet",
+               "/target:_CopyToRimworldUnlocked", f"/property:RIMWORLD_MOD_DIR={mods}", "/property:Configuration=Release",
+               "/property:Platform=AnyCPU", "/property:RimworldDeployGuardInner=true", "/property:BuildBridgeTools=true"]
     with log.open("w") as output:
         result = subprocess.run(command, cwd=root, env=environment, stdout=output, stderr=subprocess.STDOUT)
     assert result.returncode == 0, f"Normal deployment failed. Read {log}"
@@ -92,10 +96,4 @@ with tempfile.TemporaryDirectory(prefix="deploy-preservation-", dir=root / "arti
     assert result.returncode != 0, "Deployment accepted an incomplete frozen payload"
     assert snapshot(directory) == incomplete, "Rejected deployment changed installed files"
     assert "missing required files" in log.read_text()
-    result = {"frozenEntries": sum(len(items) for items in before.values()),
-              "matchingInodesMtimesAndBytesPreserved": True,
-              "unrelatedFilesPreserved": True, "stale17Removed": True, "repositoryOwnedFilesReplaced": True, "differingLegacyPreserved": True, "incompleteRejectedBeforeInstalledWrites": True,
-              "packageUsesPublishedBaseline": True, "packageUsesRepositoryReadme": True,
-              "pairedDllsVerified": True, "zipExcludesUnrelatedFiles": True}
-    (root / "artifacts/1.7-port/deploy-preservation.json").write_text(json.dumps(result, indent=2) + "\n")
 print("ok")

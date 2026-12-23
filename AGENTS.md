@@ -14,10 +14,13 @@ So go ahead and create a work cycle that keeps track of the overall progress, th
 
 Project workflow:
 
-- Routine command: `./scripts/build-quiet.sh --local`. It formats, builds Release, and builds the companion. It prints `ok`, or the failed step and the log path.
-- Add `--package --legacy-root=PATH` to produce and verify `artifacts/ZombieLand.zip` without deployment. `--local` clears any inherited deployment root.
-- To deploy, set `RIMWORLD_MOD_DIR` and pass `--legacy-root=PATH`. For macOS 1.7, use the outer `<RimWorld install>/Mods`, not `RimWorldMac.app/Mods`. The guard refuses the wrong path.
-- Deployment refuses a running game. The workflow never starts or stops RimWorld. Use GABS for that.
+- Run `env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh` for the local Release build and all checks. It never deploys. It also formats the code.
+- Set `RIMWORLD_MOD_DIR` to the RimWorld 1.7 `Mods` directory to also deploy and create the ZIP. A running game stops the deployment.
+- The command prints `ok`, or the failed step and the log path.
+- Add `--legacy-root=PATH` with the published 1.4 and 1.6 payload to a local build to write and verify `artifacts/ZombieLand.zip` and to test the installer. A deployment always needs it.
+- For macOS 1.7, use the outer `<RimWorld install>/Mods`, not `RimWorldMac.app/Mods`. The guard refuses the wrong path.
+- Keep `scripts/rimworld_deploy_guard.py` as rendered from the steam-mods template. `scripts/install-package.py` owns the installation rules.
+- The workflow never starts or stops RimWorld. Use GABS for that.
 - A deploy mirrors the packaged `1.7/`, replaces the repository-owned root and About files, then verifies the installed payload and the ZIP.
 - `Directory.Build.props` owns the mod version. Every build syncs `About/About.xml` and `About/Manifest.xml` from it.
 

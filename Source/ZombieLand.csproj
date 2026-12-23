@@ -21,6 +21,8 @@
 		<PackageProjectUrl>$(Repository)</PackageProjectUrl>
 		<RepositoryUrl>$(Repository)</RepositoryUrl>
 		<Product>$(ModName)</Product>
+		<!-- Development builds pair the companion by default; release builds pass false. -->
+		<BuildBridgeTools Condition="'$(BuildBridgeTools)' == ''">true</BuildBridgeTools>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
 		<DebugSymbols>false</DebugSymbols>
@@ -104,16 +106,10 @@
 		<MSBuild Projects="$(MSBuildProjectDirectory)\BridgeTools\Zombieland.BridgeTools.csproj" Targets="Build" Properties="Configuration=$(Configuration);Platform=$(Platform);ZombielandAssemblyPath=$(TargetPath)"/>
 	</Target>
 	<Target Name="ValidateRimworldDeployRoot" DependsOnTargets="ValidateLegacyPayload" BeforeTargets="Build;CopyToRimworld" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
-		<PropertyGroup>
-			<DeployGuardScript>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh'))</DeployGuardScript>
-		</PropertyGroup>
-		<Exec Command="&quot;$(DeployGuardScript)&quot; validate &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(ModFileName)&quot;"/>
+		<Exec Command="python3 &quot;$(MSBuildProjectDirectory)\..\scripts\rimworld_deploy_guard.py&quot; validate &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(ModFileName)&quot; &quot;Zombieland&quot;"/>
 	</Target>
 	<Target Name="CopyToRimworld" AfterTargets="PostBuildAction" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
-		<PropertyGroup>
-			<DeployGuardScript>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh'))</DeployGuardScript>
-		</PropertyGroup>
-		<Exec Command="&quot;$(DeployGuardScript)&quot; deploy &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(Configuration)&quot; &quot;$(Platform)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;"/>
+		<Exec Command="python3 &quot;$(MSBuildProjectDirectory)\..\scripts\rimworld_deploy_guard.py&quot; deploy &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(Configuration)&quot; &quot;$(Platform)&quot; &quot;$(ModFileName)&quot; &quot;Zombieland&quot; &quot;$(BuildBridgeTools)&quot;"/>
 	</Target>
 	<Target Name="_CopyToRimworldUnlocked" DependsOnTargets="CreateLocalPackage" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' == 'true'">
 		<!-- Installs the package stage: validates frozen 1.4/1.6 before writes, then mirrors 1.7 and the metadata. -->
@@ -127,7 +123,7 @@
 		</ItemGroup>
 		<Copy SourceFiles="@(CopyBridgeTools)" DestinationFolder="$(GlobalBridgeToolsDir)\Zombieland" SkipUnchangedFiles="true" Condition="'@(CopyBridgeTools)' != ''"/>
 	</Target>
-	<Target Name="_ZipModUnlocked" DependsOnTargets="CreateLocalPackage" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' == 'true'">
+	<Target Name="_ZipModUnlocked" AfterTargets="_CopyToRimworldUnlocked" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' == 'true'">
 		<Copy SourceFiles="$(MSBuildProjectDirectory)\..\artifacts\$(ModFileName).zip" DestinationFiles="$(RIMWORLD_MOD_DIR)\$(ModFileName).zip"/>
 	</Target>
 	<Target Name="ZipMod" DependsOnTargets="CopyToRimworld" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'"/>
